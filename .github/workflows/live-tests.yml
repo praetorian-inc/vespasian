@@ -64,15 +64,9 @@ permissions:
 # fetch that this job's `GOTOOLCHAIN: local` now removes — so sum.golang.org is a
 # deliberate superset in integration-tests and test, and appears on no other list.
 #
-# ONE ADDITION FROM A BLOCKED RUN, not from the six source runs:
-# storage.googleapis.com:443 is on integration-tests and test because
-# proxy.golang.org redirects the zip of a large module to a signed
-# storage.googleapis.com URL. github.com/odvcencio/gotreesitter (the pure-Go
-# tree-sitter runtime behind praetorian-inc/jsluice) is such a module: run
-# 46991724846 failed every package at setup with
-# `Get "https://storage.googleapis.com/proxy-golang-org-prod/...gotreesitter-v0.59.0.zip"`
-# refused. It is needed on a module-cache miss only, the same path that needs
-# sum.golang.org, and appears on no other list.
+# storage.googleapis.com:443 is on integration-tests and test only:
+# proxy.golang.org redirects large module zips there (gotreesitter, run
+# 46991724846).
 #
 # Deliberately NOT allowed, though observed:
 #   * clients2.google.com:80, www.google.com:443, update.googleapis.com:443 —
