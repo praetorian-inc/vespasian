@@ -37,8 +37,8 @@ permissions:
 # objects.githubusercontent.com and nodejs.org are never contacted (setup-go and
 # setup-node fetch from release-assets.githubusercontent.com), and
 # storage.googleapis.com was only ever needed by preflight-selftest's GOTOOLCHAIN
-# fetch, which that job's `GOTOOLCHAIN: local` now removes — so it appears on no
-# list at all. Do not say "the job with no setup-go": THREE jobs have no setup-go
+# fetch, which that job's `GOTOOLCHAIN: local` now removes — so it was on no
+# list at all until the module-download addition below. Do not say "the job with no setup-go": THREE jobs have no setup-go
 # (preflight-selftest, validator-regression, docs-check) and none of them needs it.
 #
 # LAB-6222: only `devcontainer-changes` got a new allowlist. Source-run logs
@@ -62,8 +62,17 @@ permissions:
 # checksum database, so allowing it strengthens the supply chain rather than
 # weakening it. preflight-selftest USED to reach it for real, via the GOTOOLCHAIN
 # fetch that this job's `GOTOOLCHAIN: local` now removes — so sum.golang.org is a
-# deliberate superset in integration-tests and test, and appears on no other list,
-# exactly as storage.googleapis.com does above.
+# deliberate superset in integration-tests and test, and appears on no other list.
+#
+# ONE ADDITION FROM A BLOCKED RUN, not from the six source runs:
+# storage.googleapis.com:443 is on integration-tests and test because
+# proxy.golang.org redirects the zip of a large module to a signed
+# storage.googleapis.com URL. github.com/odvcencio/gotreesitter (the pure-Go
+# tree-sitter runtime behind praetorian-inc/jsluice) is such a module: run
+# 46991724846 failed every package at setup with
+# `Get "https://storage.googleapis.com/proxy-golang-org-prod/...gotreesitter-v0.59.0.zip"`
+# refused. It is needed on a module-cache miss only, the same path that needs
+# sum.golang.org, and appears on no other list.
 #
 # Deliberately NOT allowed, though observed:
 #   * clients2.google.com:80, www.google.com:443, update.googleapis.com:443 —
@@ -1129,9 +1138,8 @@ jobs:
     steps:
       # Egress allowlist derived from telemetry — see the ALLOWLIST PROVENANCE
       # block above jobs:. setup-go pins the toolchain from go.mod, so there is no
-      # GOTOOLCHAIN fetch and storage.googleapis.com is NOT needed here:
-      # preflight-selftest reaches that same end by a different route, its
-      # GOTOOLCHAIN: local, so the endpoint is on no job's list at all. Chrome's
+      # GOTOOLCHAIN fetch; storage.googleapis.com is here only for large module
+      # zips that proxy.golang.org redirects there on a cache miss. Chrome's
       # egress is deliberately absent: this job drives a browser and the observed
       # clients2.google.com / www.google.com / update.googleapis.com calls are
       # Chrome phoning home, which no assertion depends on and which this policy
@@ -1158,6 +1166,7 @@ jobs:
             proxy.golang.org:443
             release-assets.githubusercontent.com:443
             results-receiver.actions.githubusercontent.com:443
+            storage.googleapis.com:443
             sum.golang.org:443
             *.blob.core.windows.net:443
 
@@ -1237,6 +1246,7 @@ jobs:
             registry.npmjs.org:443
             release-assets.githubusercontent.com:443
             results-receiver.actions.githubusercontent.com:443
+            storage.googleapis.com:443
             sum.golang.org:443
             *.blob.core.windows.net:443
 
