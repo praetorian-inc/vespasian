@@ -19,7 +19,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/BishopFox/jsluice"
+	"github.com/praetorian-inc/jsluice"
 
 	"github.com/praetorian-inc/vespasian/pkg/crawl"
 )

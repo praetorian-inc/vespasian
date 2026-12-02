@@ -109,6 +109,12 @@ changes), the next tagged release is a new major version under SemVer.
 
 ### Changed
 
+- **JavaScript analysis no longer needs cgo.** `jsluice` now comes from
+  [praetorian-inc/jsluice](https://github.com/praetorian-inc/jsluice), a fork
+  that parses with a pure-Go tree-sitter runtime, so programs that import
+  Vespasian as a library can build with `CGO_ENABLED=0`. The fork's JavaScript
+  grammar is newer, so `--analyze-js` can report endpoints in bundles the old
+  grammar failed to parse.
 - **Headless crawler replaced.** The Katana-based crawler was replaced by a
   concurrent go-rod engine, then generalized behind a `Crawler` interface with
   go-rod (headless) and `net/http` backends; Katana was removed entirely.
