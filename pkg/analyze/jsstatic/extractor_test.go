@@ -104,6 +104,26 @@ func TestExtractFromBundle_TemplateLiteralFetchYieldsOneEndpoint(t *testing.T) {
 		want []ExtractedEndpoint
 	}{
 		{
+			// Differently named parameters stay separate, each with its own body.
+			src: "fetch(`/api/users/${userId}`, {method: 'POST', body: JSON.stringify({name})});" +
+				"fetch(`/api/users/${id}`, {method: 'POST', body: JSON.stringify({email})})",
+			want: []ExtractedEndpoint{
+				{Method: "POST", URL: "/api/users/{userId}", BodyFields: []string{"name"}},
+				{Method: "POST", URL: "/api/users/{id}", BodyFields: []string{"email"}},
+			},
+		},
+		{
+			src:  "fetch(`/api/users/${userId}`); fetch('/api/users/' + other)",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/users/{userId}"}},
+		},
+		{
+			src: `fetch("/search?q={term}"); fetch("/search?q={query}")`,
+			want: []ExtractedEndpoint{
+				{Method: "GET", URL: "/search?q={term}"},
+				{Method: "GET", URL: "/search?q={query}"},
+			},
+		},
+		{
 			src:  "fetch(`/api/users/${userId}`)",
 			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/users/{userId}"}},
 		},
@@ -125,7 +145,7 @@ func TestExtractFromBundle_TemplateLiteralFetchYieldsOneEndpoint(t *testing.T) {
 
 		got := make([]ExtractedEndpoint, len(endpoints))
 		for i, ep := range endpoints {
-			got[i] = ExtractedEndpoint{Method: ep.Method, URL: ep.URL}
+			got[i] = ExtractedEndpoint{Method: ep.Method, URL: ep.URL, BodyFields: ep.BodyFields}
 		}
 		assert.Equal(t, tt.want, got, tt.src)
 	}

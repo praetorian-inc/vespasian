@@ -16,7 +16,6 @@ package jsstatic
 
 import (
 	"net/url"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -174,10 +173,17 @@ var fetchHTTPMethods = map[string]bool{
 	"DELETE": true, "HEAD": true, "OPTIONS": true,
 }
 
+// templateFetch is a fetch(`...`) call. unnamedURL is the URL jsluice reports
+// for the same call, which has no parameter names.
+type templateFetch struct {
+	ExtractedEndpoint
+	unnamedURL string
+}
+
 // extractTemplateLiteralFetches handles fetch(`...`), recovering ${userId} as the
 // token that names the path parameter.
-func extractTemplateLiteralFetches(analyzer *jsluice.Analyzer, baseURL string) []ExtractedEndpoint {
-	var endpoints []ExtractedEndpoint
+func extractTemplateLiteralFetches(analyzer *jsluice.Analyzer, baseURL string) []templateFetch {
+	var endpoints []templateFetch
 
 	analyzer.Query("(call_expression) @call", func(n *jsluice.Node) {
 		fn := n.ChildByFieldName("function")
@@ -209,11 +215,14 @@ func extractTemplateLiteralFetches(analyzer *jsluice.Analyzer, baseURL string) [
 			}
 		}
 
-		endpoints = append(endpoints, ExtractedEndpoint{
-			Method:       method,
-			URL:          normalized,
-			SourceTag:    SourceJS,
-			OriginBundle: baseURL,
+		endpoints = append(endpoints, templateFetch{
+			ExtractedEndpoint: ExtractedEndpoint{
+				Method:       method,
+				URL:          normalized,
+				SourceTag:    SourceJS,
+				OriginBundle: baseURL,
+			},
+			unnamedURL: NormalizeEXPRPath(rawURL, nil),
 		})
 	})
 
@@ -523,7 +532,7 @@ func fetchBodyFromCall(n *jsluice.Node) (endpointKey, []string, bool) {
 		method = m
 	}
 
-	k = newEndpointKey(method, normalized)
+	k = endpointKey{method, normalized}
 	return k, fields, true
 }
 
@@ -536,19 +545,10 @@ func urlFromArg(n *jsluice.Node) (string, []string) {
 	return extractStringLiteral(n), nil
 }
 
-// endpointKey is a dedup key for ExtractedEndpoints. Build it with
-// newEndpointKey.
+// endpointKey is a dedup key for ExtractedEndpoints.
 type endpointKey struct {
 	method string
 	url    string
-}
-
-var pathParamName = regexp.MustCompile(`\{[^{}/]+\}`)
-
-// newEndpointKey ignores path parameter names: /users/{userId} and
-// /users/{param} are the same endpoint, and the first one recorded wins.
-func newEndpointKey(method, endpointURL string) endpointKey {
-	return endpointKey{method, pathParamName.ReplaceAllString(endpointURL, "{}")}
 }
 
 // ExtractFromBundle wraps jsluice.NewAnalyzer(b).GetURLs() and applies
@@ -567,7 +567,7 @@ func ExtractFromBundle(jsSource []byte, baseURL string) ([]ExtractedEndpoint, er
 	// 1. Collect high-fidelity axios endpoints first (proper method + body fields).
 	//    These take priority over jsluice's lower-fidelity axios matches.
 	for _, ep := range extractAxiosCalls(analyzer, baseURL) {
-		k := newEndpointKey(ep.Method, ep.URL)
+		k := endpointKey{ep.Method, ep.URL}
 		if seen[k] {
 			continue
 		}
@@ -578,14 +578,18 @@ func ExtractFromBundle(jsSource []byte, baseURL string) ([]ExtractedEndpoint, er
 	// 2. Collect body-field augmentation map for fetch calls.
 	fetchBodyFields := augmentFetchBodyFields(analyzer)
 
-	// 3. Add endpoints from template-literal fetch calls. jsluice finds these
-	//    too but cannot name the parameters, so this runs first and wins.
-	for _, ep := range extractTemplateLiteralFetches(analyzer, baseURL) {
-		k := newEndpointKey(ep.Method, ep.URL)
-		if seen[k] {
+	// 3. Add endpoints from template-literal fetch calls. jsluice reports the
+	//    same calls with unnamed parameters; marking that form seen drops it in
+	//    step 4, so only the named endpoint is returned.
+	for _, tf := range extractTemplateLiteralFetches(analyzer, baseURL) {
+		ep := tf.ExtractedEndpoint
+		k := endpointKey{ep.Method, ep.URL}
+		duplicate := seen[k]
+		seen[k] = true
+		seen[endpointKey{ep.Method, tf.unnamedURL}] = true
+		if duplicate {
 			continue
 		}
-		seen[k] = true
 		if fields, ok := fetchBodyFields[k]; ok {
 			ep.BodyFields = fields
 		}
@@ -734,7 +738,7 @@ func extractConcatEndpoints(jsSource []byte, baseURL, baseHost string, seen map[
 		if astURLs[concatDedupKey(p, baseHost)] {
 			continue
 		}
-		k := newEndpointKey("GET", p)
+		k := endpointKey{"GET", p}
 		if seen[k] {
 			continue
 		}
@@ -887,7 +891,7 @@ func jsluiceURLToEndpoint(
 		method = "GET"
 	}
 
-	k := newEndpointKey(method, normalized)
+	k := endpointKey{method, normalized}
 	if seen[k] {
 		return ExtractedEndpoint{}, false
 	}
