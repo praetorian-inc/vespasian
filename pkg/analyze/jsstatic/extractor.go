@@ -82,18 +82,10 @@ func isExprOnly(rawURL string) bool {
 	return cleaned == ""
 }
 
-// collapseTemplateLiteral returns the URL with EXPR placeholders plus the
-// identifier tokens recovered from the substitutions.
+// collapseTemplateLiteral returns the URL exactly as jsluice reports it, with
+// EXPR placeholders, plus the identifier tokens recovered from the substitutions.
 func collapseTemplateLiteral(n *jsluice.Node) (string, []string) {
-	raw := n.Content()
-	if len(raw) < 2 || raw[0] != '`' {
-		return "", nil
-	}
-	inner := raw[1 : len(raw)-1] // strip backticks
-
-	tokens := collectTemplateTokens(n)
-	collapsed := replaceTemplateSubs(inner)
-	return collapsed, tokens
+	return jsluice.DecodeString(n.CollapsedString()), collectTemplateTokens(n)
 }
 
 // collectTemplateTokens recovers identifier names, including the .property of a
@@ -120,40 +112,6 @@ func collectTemplateTokens(n *jsluice.Node) []string {
 	return tokens
 }
 
-// replaceTemplateSubs counts brace depth, so ${fn({a:1})} survives — a naive
-// first-`}` scan corrupts the URL.
-func replaceTemplateSubs(inner string) string {
-	var result strings.Builder
-	for i := 0; i < len(inner); {
-		if i+2 <= len(inner) && inner[i] == '$' && inner[i+1] == '{' {
-			j := skipBalancedBraces(inner, i+2)
-			result.WriteString(jsluice.ExpressionPlaceholder)
-			i = j
-			continue
-		}
-		result.WriteByte(inner[i])
-		i++
-	}
-	return result.String()
-}
-
-// skipBalancedBraces takes start just past the opening '${'.
-func skipBalancedBraces(s string, start int) int {
-	depth := 1
-	for j := start; j < len(s); j++ {
-		switch s[j] {
-		case '{':
-			depth++
-		case '}':
-			depth--
-			if depth == 0 {
-				return j + 1
-			}
-		}
-	}
-	return len(s)
-}
-
 // extractMethodFromOptions reads {method: "POST"}.
 func extractMethodFromOptions(optNode *jsluice.Node) string {
 	if optNode == nil || optNode.Type() != "object" {
@@ -173,11 +131,11 @@ var fetchHTTPMethods = map[string]bool{
 	"DELETE": true, "HEAD": true, "OPTIONS": true,
 }
 
-// templateFetch is a fetch(`...`) call. unnamedURL is the URL jsluice reports
-// for the same call, which has no parameter names.
+// templateFetch is a fetch(`...`) call. callSource is the call's source text,
+// which jsluice sets as URL.Source on its own matches for the same call.
 type templateFetch struct {
 	ExtractedEndpoint
-	unnamedURL string
+	callSource string
 }
 
 // extractTemplateLiteralFetches handles fetch(`...`), recovering ${userId} as the
@@ -222,7 +180,7 @@ func extractTemplateLiteralFetches(analyzer *jsluice.Analyzer, baseURL string) [
 				SourceTag:    SourceJS,
 				OriginBundle: baseURL,
 			},
-			unnamedURL: NormalizeEXPRPath(rawURL, nil),
+			callSource: n.Content(),
 		})
 	})
 
@@ -578,18 +536,18 @@ func ExtractFromBundle(jsSource []byte, baseURL string) ([]ExtractedEndpoint, er
 	// 2. Collect body-field augmentation map for fetch calls.
 	fetchBodyFields := augmentFetchBodyFields(analyzer)
 
-	// 3. Add endpoints from template-literal fetch calls. jsluice reports the
-	//    same calls with unnamed parameters; marking that form seen drops it in
-	//    step 4, so only the named endpoint is returned.
+	// 3. Add endpoints from template-literal fetch calls. jsluice matches the
+	//    same calls but cannot name the parameters, so step 4 skips its matches
+	//    for them.
+	templateFetchCalls := make(map[string]bool)
 	for _, tf := range extractTemplateLiteralFetches(analyzer, baseURL) {
+		templateFetchCalls[tf.callSource] = true
 		ep := tf.ExtractedEndpoint
 		k := endpointKey{ep.Method, ep.URL}
-		duplicate := seen[k]
-		seen[k] = true
-		seen[endpointKey{ep.Method, tf.unnamedURL}] = true
-		if duplicate {
+		if seen[k] {
 			continue
 		}
+		seen[k] = true
 		if fields, ok := fetchBodyFields[k]; ok {
 			ep.BodyFields = fields
 		}
@@ -609,6 +567,9 @@ func ExtractFromBundle(jsSource []byte, baseURL string) ([]ExtractedEndpoint, er
 	}
 	astURLs := make(map[string]bool)
 	for _, u := range jsluiceURLs {
+		if templateFetchCalls[u.Source] {
+			continue
+		}
 		ep, ok := jsluiceURLToEndpoint(u, baseURL, fetchBodyFields, seen, fetchURLsWithMethod)
 		if !ok {
 			continue

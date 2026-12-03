@@ -113,8 +113,26 @@ func TestExtractFromBundle_TemplateLiteralFetchYieldsOneEndpoint(t *testing.T) {
 			},
 		},
 		{
-			src:  "fetch(`/api/users/${userId}`); fetch('/api/users/' + other)",
-			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/users/{userId}"}},
+			// Escapes are decoded before the parameter is named.
+			src:  "fetch(`/api/users/${id}\\u002Forders`)",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/users/{id}/orders"}},
+		},
+		{
+			src:  "fetch(`/api/users/${id}\\x2Forders`)",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/users/{id}/orders"}},
+		},
+		{
+			// A method the walker does not accept must not let jsluice's copy through.
+			src:  "fetch(`/api/cache/${key}`, {method: 'PURGE'})",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/cache/{key}"}},
+		},
+		{
+			// A separate concatenation call is jsluice's own match and is kept.
+			src: "fetch(`/api/users/${userId}`); fetch('/api/users/' + other)",
+			want: []ExtractedEndpoint{
+				{Method: "GET", URL: "/api/users/{userId}"},
+				{Method: "GET", URL: "/api/users/{param}"},
+			},
 		},
 		{
 			src: `fetch("/search?q={term}"); fetch("/search?q={query}")`,
