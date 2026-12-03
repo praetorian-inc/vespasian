@@ -56,8 +56,8 @@ github.com/petermattis/goid v0.0.0-20260113132338-7c7de50cc741 h1:KPpdlQLZcHfTMQ
 github.com/petermattis/goid v0.0.0-20260113132338-7c7de50cc741/go.mod h1:pxMtw7cyUw6B2bRH0ZBANSPg+AoSud1I1iyJHI69jH4=
 github.com/praetorian-inc/capability-sdk v0.0.0-20260521173605-4b0d5a7320ae h1:qLcZmRHyI291PWAb3AFz4brTFtiPucyk970qnwVtiyg=
 github.com/praetorian-inc/capability-sdk v0.0.0-20260521173605-4b0d5a7320ae/go.mod h1:/qQhuKn0EqiccC5zOv2ExYa5amYrlDJP1PV5t1LsjM8=
-github.com/praetorian-inc/jsluice v0.0.0-20261202223450-7f1828a3ad01 h1:koBanGeCUMyKkIoawbFcB1itkREgQEr1pDfp15J9x1Q=
-github.com/praetorian-inc/jsluice v0.0.0-20261202223450-7f1828a3ad01/go.mod h1:WNfHvI4n1/Xm8CANsi0y205iJL1A/b8wS+lgf0sJItY=
+github.com/praetorian-inc/jsluice v0.0.0-20261203220253-02a1755b288b h1:PEMt13EbGlfeVsA2BbleG5JOpWXq54TzAbbDQxQlhtA=
+github.com/praetorian-inc/jsluice v0.0.0-20261203220253-02a1755b288b/go.mod h1:WNfHvI4n1/Xm8CANsi0y205iJL1A/b8wS+lgf0sJItY=
 github.com/rogpeppe/go-internal v1.9.0 h1:73kH8U+JUqXU8lRuOHeVHaa/SZPifC7BkcraZVejAe8=
 github.com/rogpeppe/go-internal v1.9.0/go.mod h1:WtVeX8xhTBvf0smdhujwtBcq4Qrzq/fJaraNFVN+nFs=
 github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 h1:1EYB5IzjZawrrnELUi78f9fPu57HuXjmddZPjrls/28=

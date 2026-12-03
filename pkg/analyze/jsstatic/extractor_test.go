@@ -113,6 +113,24 @@ func TestExtractFromBundle_TemplateLiteralFetchYieldsOneEndpoint(t *testing.T) {
 			},
 		},
 		{
+			// A method built at runtime has no literal value and defaults to GET.
+			src:  "fetch('/api/items', {method: `${verb}`})",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/items"}},
+		},
+		{
+			src:  "fetch('/api/items', {method: `POST`})",
+			want: []ExtractedEndpoint{{Method: "POST", URL: "/api/items"}},
+		},
+		{
+			// Quotes inside the URL are part of it.
+			src:  "fetch(`/api/search?q='foo'`)",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/search?q='foo'"}},
+		},
+		{
+			src:  "axios.post(`/api/search?q='foo'`, {name})",
+			want: []ExtractedEndpoint{{Method: "POST", URL: "/api/search?q='foo'", BodyFields: []string{"name"}}},
+		},
+		{
 			// Escapes are decoded before the parameter is named.
 			src:  "fetch(`/api/users/${id}\\u002Forders`)",
 			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/users/{id}/orders"}},

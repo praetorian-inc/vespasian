@@ -9,7 +9,7 @@ require (
 	github.com/go-rod/rod v0.116.2
 	github.com/jhump/protoreflect v1.19.0
 	github.com/praetorian-inc/capability-sdk v0.0.0-20260521173605-4b0d5a7320ae
-	github.com/praetorian-inc/jsluice v0.0.0-20261202223450-7f1828a3ad01
+	github.com/praetorian-inc/jsluice v0.0.0-20261203220253-02a1755b288b
 	github.com/stretchr/testify v1.12.1
 	github.com/vektah/gqlparser/v2 v2.5.37
 	github.com/ysmood/gson v0.7.3

@@ -107,6 +107,21 @@ func TestExtractGRPCWebBindings_ConnectES_Methods(t *testing.T) {
 	assert.NotNil(t, watchUsers, "expected method WatchUsers in service, got %v", svc.Methods)
 }
 
+// A method name built at runtime has no literal value, so the object key names
+// the method.
+func TestExtractGRPCWebBindings_ConnectES_InterpolatedNameFallsBackToKey(t *testing.T) {
+	body := []byte("const s = {typeName: 'users.v1.UserService', methods: {" +
+		"get: {name: `${prefix}Get`, I: Req, O: Res, kind: MethodKind.Unary}}}")
+	captured := []crawl.ObservedRequest{makeJSRequest("https://example.com/users_connect.js", body)}
+
+	services := ExtractGRPCWebBindings(captured)
+
+	svc := findService(services, "users.v1.UserService")
+	require.NotNil(t, svc)
+	require.Len(t, svc.Methods, 1)
+	assert.Equal(t, "get", svc.Methods[0].Name)
+}
+
 // TestExtractGRPCWebBindings_ConnectES_UnaryMethod verifies GetUser (unary)
 // has both streaming flags false.
 func TestExtractGRPCWebBindings_ConnectES_UnaryMethod(t *testing.T) {

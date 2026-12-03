@@ -85,7 +85,7 @@ func isExprOnly(rawURL string) bool {
 // collapseTemplateLiteral returns the URL exactly as jsluice reports it, with
 // EXPR placeholders, plus the identifier tokens recovered from the substitutions.
 func collapseTemplateLiteral(n *jsluice.Node) (string, []string) {
-	return jsluice.DecodeString(n.CollapsedString()), collectTemplateTokens(n)
+	return jsluice.Unescape(n.CollapsedString()), collectTemplateTokens(n)
 }
 
 // collectTemplateTokens recovers identifier names, including the .property of a
