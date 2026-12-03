@@ -19,6 +19,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/praetorian-inc/vespasian/pkg/crawl"
 )
 
@@ -92,6 +95,39 @@ func TestExtractFromBundle_FetchTemplateLiteralPathParam(t *testing.T) {
 	ep := findEndpoint(endpoints, "/api/users/{userId}")
 	if ep == nil {
 		t.Fatalf("expected endpoint /api/users/{userId}, got: %v", endpoints)
+	}
+}
+
+func TestExtractFromBundle_TemplateLiteralFetchYieldsOneEndpoint(t *testing.T) {
+	tests := []struct {
+		src  string
+		want []ExtractedEndpoint
+	}{
+		{
+			src:  "fetch(`/api/users/${userId}`)",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/users/{userId}"}},
+		},
+		{
+			src:  "fetch(`/api/users/${userId}/orders/${orderId}`, {method: 'POST'})",
+			want: []ExtractedEndpoint{{Method: "POST", URL: "/api/users/{userId}/orders/{orderId}"}},
+		},
+		{
+			src: "fetch(`/api/users/${userId}`); fetch(`/api/users/${userId}`, {method: 'DELETE'})",
+			want: []ExtractedEndpoint{
+				{Method: "GET", URL: "/api/users/{userId}"},
+				{Method: "DELETE", URL: "/api/users/{userId}"},
+			},
+		},
+	}
+	for _, tt := range tests {
+		endpoints, err := ExtractFromBundle([]byte(tt.src), "")
+		require.NoError(t, err, tt.src)
+
+		got := make([]ExtractedEndpoint, len(endpoints))
+		for i, ep := range endpoints {
+			got[i] = ExtractedEndpoint{Method: ep.Method, URL: ep.URL}
+		}
+		assert.Equal(t, tt.want, got, tt.src)
 	}
 }
 
