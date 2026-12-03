@@ -19,6 +19,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/praetorian-inc/vespasian/pkg/crawl"
 )
 
@@ -92,6 +95,95 @@ func TestExtractFromBundle_FetchTemplateLiteralPathParam(t *testing.T) {
 	ep := findEndpoint(endpoints, "/api/users/{userId}")
 	if ep == nil {
 		t.Fatalf("expected endpoint /api/users/{userId}, got: %v", endpoints)
+	}
+}
+
+func TestExtractFromBundle_TemplateLiteralFetchYieldsOneEndpoint(t *testing.T) {
+	tests := []struct {
+		src  string
+		want []ExtractedEndpoint
+	}{
+		{
+			// Differently named parameters stay separate, each with its own body.
+			src: "fetch(`/api/users/${userId}`, {method: 'POST', body: JSON.stringify({name})});" +
+				"fetch(`/api/users/${id}`, {method: 'POST', body: JSON.stringify({email})})",
+			want: []ExtractedEndpoint{
+				{Method: "POST", URL: "/api/users/{userId}", BodyFields: []string{"name"}},
+				{Method: "POST", URL: "/api/users/{id}", BodyFields: []string{"email"}},
+			},
+		},
+		{
+			// A method built at runtime has no literal value and defaults to GET.
+			src:  "fetch('/api/items', {method: `${verb}`})",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/items"}},
+		},
+		{
+			src:  "fetch('/api/items', {method: `POST`})",
+			want: []ExtractedEndpoint{{Method: "POST", URL: "/api/items"}},
+		},
+		{
+			// Quotes inside the URL are part of it.
+			src:  "fetch(`/api/search?q='foo'`)",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/search?q='foo'"}},
+		},
+		{
+			src:  "axios.post(`/api/search?q='foo'`, {name})",
+			want: []ExtractedEndpoint{{Method: "POST", URL: "/api/search?q='foo'", BodyFields: []string{"name"}}},
+		},
+		{
+			// Escapes are decoded before the parameter is named.
+			src:  "fetch(`/api/users/${id}\\u002Forders`)",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/users/{id}/orders"}},
+		},
+		{
+			src:  "fetch(`/api/users/${id}\\x2Forders`)",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/users/{id}/orders"}},
+		},
+		{
+			// A method the walker does not accept must not let jsluice's copy through.
+			src:  "fetch(`/api/cache/${key}`, {method: 'PURGE'})",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/cache/{key}"}},
+		},
+		{
+			// A separate concatenation call is jsluice's own match and is kept.
+			src: "fetch(`/api/users/${userId}`); fetch('/api/users/' + other)",
+			want: []ExtractedEndpoint{
+				{Method: "GET", URL: "/api/users/{userId}"},
+				{Method: "GET", URL: "/api/users/{param}"},
+			},
+		},
+		{
+			src: `fetch("/search?q={term}"); fetch("/search?q={query}")`,
+			want: []ExtractedEndpoint{
+				{Method: "GET", URL: "/search?q={term}"},
+				{Method: "GET", URL: "/search?q={query}"},
+			},
+		},
+		{
+			src:  "fetch(`/api/users/${userId}`)",
+			want: []ExtractedEndpoint{{Method: "GET", URL: "/api/users/{userId}"}},
+		},
+		{
+			src:  "fetch(`/api/users/${userId}/orders/${orderId}`, {method: 'POST'})",
+			want: []ExtractedEndpoint{{Method: "POST", URL: "/api/users/{userId}/orders/{orderId}"}},
+		},
+		{
+			src: "fetch(`/api/users/${userId}`); fetch(`/api/users/${userId}`, {method: 'DELETE'})",
+			want: []ExtractedEndpoint{
+				{Method: "GET", URL: "/api/users/{userId}"},
+				{Method: "DELETE", URL: "/api/users/{userId}"},
+			},
+		},
+	}
+	for _, tt := range tests {
+		endpoints, err := ExtractFromBundle([]byte(tt.src), "")
+		require.NoError(t, err, tt.src)
+
+		got := make([]ExtractedEndpoint, len(endpoints))
+		for i, ep := range endpoints {
+			got[i] = ExtractedEndpoint{Method: ep.Method, URL: ep.URL, BodyFields: ep.BodyFields}
+		}
+		assert.Equal(t, tt.want, got, tt.src)
 	}
 }
 

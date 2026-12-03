@@ -34,7 +34,6 @@ jobs:
       golangci-lint-version: "v2.13.1"
       build-cmd-path: ./cmd/vespasian
       build-binary-name: vespasian
-      build-cgo-enabled: "1"
       build-matrix-os: '["linux"]'
       build-matrix-arch: '["amd64"]'
     secrets: inherit

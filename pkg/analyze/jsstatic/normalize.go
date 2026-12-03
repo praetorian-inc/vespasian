@@ -18,7 +18,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/BishopFox/jsluice"
+	"github.com/praetorian-inc/jsluice"
 )
 
 // NormalizeEXPRPath turns jsluice EXPR placeholders into OpenAPI {paramName} from
