@@ -17,8 +17,8 @@ package crawl
 import (
 	"strings"
 
-	"github.com/BishopFox/jsluice"
 	"github.com/go-rod/rod"
+	"github.com/praetorian-inc/jsluice"
 
 	"github.com/praetorian-inc/vespasian/pkg/mediatype"
 )

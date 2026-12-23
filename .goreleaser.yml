@@ -4,7 +4,7 @@ builds:
   - main: ./cmd/vespasian
     binary: vespasian
     env:
-      - CGO_ENABLED=1
+      - CGO_ENABLED=0
     flags:
       - -trimpath
     ldflags:

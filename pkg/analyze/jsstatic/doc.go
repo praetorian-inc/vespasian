@@ -17,7 +17,8 @@
 // between capture and classify/generate, returning the input captures with
 // synthesized [crawl.ObservedRequest] entries appended.
 //
-// It wraps BishopFox/jsluice's tree-sitter URL matchers with three extensions:
+// It wraps jsluice's tree-sitter URL matchers (praetorian-inc/jsluice, a
+// pure-Go fork of BishopFox/jsluice) with three extensions:
 //
 //   - "EXPR" placeholders in URL paths become OpenAPI {param}, using the original
 //     template-literal identifiers where recoverable.

@@ -59,7 +59,7 @@ No CLA or DCO sign-off is required to contribute.
   ```bash
   go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.1
   ```
-- **CGO enabled** (`CGO_ENABLED=1`) — CI builds with it, so keep it on locally
+- **A C compiler** — only for `make test` and `make coverage`, which run under `-race` and so need cgo. The build itself is pure Go, and CI and releases build with `CGO_ENABLED=0`
 - **A real Chrome/Chromium** — only needed for headless crawling and the live test suite, not for unit tests
 
 ### Build and run

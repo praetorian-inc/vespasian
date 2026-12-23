@@ -37,8 +37,8 @@ permissions:
 # objects.githubusercontent.com and nodejs.org are never contacted (setup-go and
 # setup-node fetch from release-assets.githubusercontent.com), and
 # storage.googleapis.com was only ever needed by preflight-selftest's GOTOOLCHAIN
-# fetch, which that job's `GOTOOLCHAIN: local` now removes — so it appears on no
-# list at all. Do not say "the job with no setup-go": THREE jobs have no setup-go
+# fetch, which that job's `GOTOOLCHAIN: local` now removes — so it was on no
+# list at all until the module-download addition below. Do not say "the job with no setup-go": THREE jobs have no setup-go
 # (preflight-selftest, validator-regression, docs-check) and none of them needs it.
 #
 # LAB-6222: only `devcontainer-changes` got a new allowlist. Source-run logs
@@ -62,8 +62,11 @@ permissions:
 # checksum database, so allowing it strengthens the supply chain rather than
 # weakening it. preflight-selftest USED to reach it for real, via the GOTOOLCHAIN
 # fetch that this job's `GOTOOLCHAIN: local` now removes — so sum.golang.org is a
-# deliberate superset in integration-tests and test, and appears on no other list,
-# exactly as storage.googleapis.com does above.
+# deliberate superset in integration-tests and test, and appears on no other list.
+#
+# storage.googleapis.com:443 is on integration-tests and test only:
+# proxy.golang.org redirects large module zips there (gotreesitter, run
+# 46991724846).
 #
 # Deliberately NOT allowed, though observed:
 #   * clients2.google.com:80, www.google.com:443, update.googleapis.com:443 —
@@ -186,7 +189,7 @@ jobs:
             github.com:443
             results-receiver.actions.githubusercontent.com:443
 
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
@@ -364,7 +367,7 @@ jobs:
             results-receiver.actions.githubusercontent.com:443
             *.blob.core.windows.net:443
 
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
@@ -442,7 +445,7 @@ jobs:
 
       # fetch-depth 0 is NOT needed: the checker reads the working tree and uses
       # `git ls-files`, which works on a shallow clone.
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
@@ -497,7 +500,7 @@ jobs:
       # No harden-runner here: it does not support running inside a container
       # job. The egress this job makes (Google's apt repo) is the thing under
       # test, and the container is disposable.
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
@@ -654,7 +657,7 @@ jobs:
             github.com:443
             results-receiver.actions.githubusercontent.com:443
 
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
           # Full history: the filter below diffs against the base branch, which a
@@ -816,7 +819,7 @@ jobs:
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
@@ -1050,7 +1053,7 @@ jobs:
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
@@ -1129,9 +1132,8 @@ jobs:
     steps:
       # Egress allowlist derived from telemetry — see the ALLOWLIST PROVENANCE
       # block above jobs:. setup-go pins the toolchain from go.mod, so there is no
-      # GOTOOLCHAIN fetch and storage.googleapis.com is NOT needed here:
-      # preflight-selftest reaches that same end by a different route, its
-      # GOTOOLCHAIN: local, so the endpoint is on no job's list at all. Chrome's
+      # GOTOOLCHAIN fetch; storage.googleapis.com is here only for large module
+      # zips that proxy.golang.org redirects there on a cache miss. Chrome's
       # egress is deliberately absent: this job drives a browser and the observed
       # clients2.google.com / www.google.com / update.googleapis.com calls are
       # Chrome phoning home, which no assertion depends on and which this policy
@@ -1158,10 +1160,11 @@ jobs:
             proxy.golang.org:443
             release-assets.githubusercontent.com:443
             results-receiver.actions.githubusercontent.com:443
+            storage.googleapis.com:443
             sum.golang.org:443
             *.blob.core.windows.net:443
 
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
@@ -1237,10 +1240,11 @@ jobs:
             registry.npmjs.org:443
             release-assets.githubusercontent.com:443
             results-receiver.actions.githubusercontent.com:443
+            storage.googleapis.com:443
             sum.golang.org:443
             *.blob.core.windows.net:443
 
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
@@ -1291,7 +1295,7 @@ jobs:
 
       - name: Upload results
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         with:
           name: test-results
           path: test/.results/
