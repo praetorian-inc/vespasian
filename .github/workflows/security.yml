@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   security:
-    uses: praetorian-inc/public-workflows/.github/workflows/go-sec.yml@0c602372f3d0d038912dd08e159ecc83954a4995  # v2.9.3
+    uses: praetorian-inc/public-workflows/.github/workflows/go-sec.yml@b9d777380baa4fdbd0cb9851774663684b2aec07  # v2.22.11
     permissions:
       contents: read
       pull-requests: read     # go-sec.yml preflight reads PR files + repo tree
